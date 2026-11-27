@@ -7,6 +7,8 @@ extends Node3D
 const SKY_TOP := Color("1b2f4a")
 const HORIZON := Color("e0936a")  # dusk; the fog uses it too, so the floor melts into the sky
 const EARTH := Color("3a2f2a")  # warm dark ground beyond the board
+const WHITE_SQUARE := Color("ffffff")  # white square
+const BLACK_SQUARE := Color("000000")  # black square
 
 var rng := RandomNumberGenerator.new()  # seeded, so the stage looks the same every load
 
@@ -37,6 +39,7 @@ static func _use_vertex_colors(mesh: Mesh) -> void:
 
 ## tiles maps each cell (Vector2i) to a kind name ("floor", "wall", ...); meshes maps
 ## kind names to the kit's meshes. A new kind needs a mesh, not new code here.
+## Floor cells alternate black and white like a chessboard.
 func _init(tiles: Dictionary, meshes: Dictionary) -> void:
 	rng.seed = 121
 	add_child(_world())
@@ -46,7 +49,7 @@ func _init(tiles: Dictionary, meshes: Dictionary) -> void:
 		cells_of.get_or_add(tiles[cell], []).append(cell)
 	for kind in cells_of:
 		if kind in meshes:
-			add_child(_scatter(meshes[kind], cells_of[kind]))
+			add_child(_scatter(meshes[kind], cells_of[kind], kind == "floor"))
 		else:
 			push_warning("The kit has no piece named %s; add one and run deno task art" % kind)
 	add_child(_skirt())
@@ -118,7 +121,7 @@ func _skirt() -> MeshInstance3D:
 
 
 ## One MultiMesh draws a copy of mesh in every cell, placed exactly as the kit modeled it.
-func _scatter(mesh: Mesh, cells: Array) -> MultiMeshInstance3D:
+func _scatter(mesh: Mesh, cells: Array, checkered := false) -> MultiMeshInstance3D:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true  # must be set before instance_count
@@ -126,13 +129,16 @@ func _scatter(mesh: Mesh, cells: Array) -> MultiMeshInstance3D:
 	multimesh.instance_count = cells.size()
 	for i in cells.size():
 		var cell: Vector2i = cells[i]
-		# Quarter turns and slight shade changes keep a thousand copies from looking stamped.
 		var turn := Basis(Vector3.UP, rng.randi_range(0, 3) * PI / 2)
 		multimesh.set_instance_transform(
 			i, Transform3D(turn, Vector3(cell.x + 0.5, 0, cell.y + 0.5))
 		)
-		var shade := (1.0 if (cell.x + cell.y) % 2 == 0 else 0.92) * rng.randf_range(0.95, 1.04)
-		multimesh.set_instance_color(i, Color(shade, shade, shade))
+		if checkered:
+			var square := WHITE_SQUARE if (cell.x + cell.y) % 2 == 0 else BLACK_SQUARE
+			multimesh.set_instance_color(i, square)
+		else:
+			var shade := rng.randf_range(0.95, 1.04)
+			multimesh.set_instance_color(i, Color(shade, shade, shade))
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
 	return instance

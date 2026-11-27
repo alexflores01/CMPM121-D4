@@ -14,8 +14,8 @@ but a builder can make any geometry: swap one out and the game picks it up by na
 
 Conventions the game relies on (Blender coordinates, Z up):
   - A cell spans x and y from -0.5 to 0.5. +Y is the direction of travel.
-  - Openings must match Kit.OPENINGS in core/kit.gd: the head and tail join the
-    body at the back and front, the turn joins the back and the right side.
+  - Openings in Kit.OPENINGS in core/kit.gd are logical joins. The pieces are round
+    checkers, so every side of a cell is a valid join.
   - Floors lie with their top at z = 0; everything else stands on z = 0.
 
 Editing by hand in Blender instead:
@@ -89,13 +89,11 @@ def srgb(hex_code):
 def make_materials():
     """One material per voxel character. Runs after reset_scene(), which would erase them."""
     PALETTE.update({
-        "#": pbr_material("Scales", "#2f9e5b", metallic=0.2, roughness=0.45),
-        "*": pbr_material("Gold", "#f2bf3a", metallic=1.0, roughness=0.3),
         "e": pbr_material("Eye", "#ffb22e", emission="#ffa21a", strength=4.0),
         "o": pbr_material("Ember", "#ff6a1a", emission="#ff4a08", strength=3.0),
-        "s": pbr_material("Stone", "#9e9883", roughness=0.85),
-        "t": pbr_material("Moss", "#6f8558", roughness=0.9),
         "w": pbr_material("Brick", "#6b4d3d", roughness=0.9),
+        "c": pbr_material("Marble", "#f5f2ec", roughness=0.6),
+        "p": pbr_material("Checkers", "#b01818", roughness=0.45),
     })
 
 
@@ -105,82 +103,133 @@ def make_materials():
 # https://docs.blender.org/api/current/info_gotchas_meshes.html
 
 
-def voxels(bm, layers, below_ground=0):
+def voxels(bm, layers, below_ground=0, resolution=VOXELS):
     """Add one cube per palette character. Each layer is a top-down view of the cell,
-    from the ground up: the top row is the front (+Y), the bottom row is the back."""
+    from the ground up: the top row is the front (+Y), the bottom row is the back.
+    resolution is how many voxels span a cell edge; the layer strings must match it."""
     for z, layer in enumerate(layers):
         for row, line in enumerate(layer.split()):
             for column, char in enumerate(line):
                 if char not in PALETTE:
                     continue
                 center = (
-                    (column + 0.5) / VOXELS - 0.5,
-                    0.5 - (row + 0.5) / VOXELS,
-                    (z - below_ground + 0.5) / VOXELS,
+                    (column + 0.5) / resolution - 0.5,
+                    0.5 - (row + 0.5) / resolution,
+                    (z - below_ground + 0.5) / resolution,
                 )
-                cube = bmesh.ops.create_cube(bm, size=1 / VOXELS, matrix=Matrix.Translation(center))
+                cube = bmesh.ops.create_cube(
+                    bm, size=1 / resolution, matrix=Matrix.Translation(center)
+                )
                 for face in {f for v in cube["verts"] for f in v.link_faces}:
                     face.material_index = PALETTE[char]
 
 
+def square(bm, material, size=1.0):
+    """A flat, one-sided square at z = 0, size on each edge. No thickness means neighboring
+    cells cannot leave a slot between them for light to catch."""
+    half = size / 2
+    corners = [(-half, -half), (half, -half), (half, half), (-half, half)]
+    face = bm.faces.new([bm.verts.new((x, y, 0.0)) for x, y in corners])
+    face.material_index = PALETTE[material]
+
+
+CHECKER_RESOLUTION = 10  # finer than the walls, so a checker reads as a round disc
+
+
 def build_head(bm):
+    """A king: two checkers stacked, so the front of the line reads as its head."""
     voxels(bm, ["""
-        .##.
-        ####
-        ####
-        .##.
+        ........
+        ..pppp..
+        .pppppp.
+        pppppppp
+        pppppppp
+        pppppppp
+        pppppppp
+        .pppppp.
+        ..pppp..
+        ........
         """, """
-        ....
-        e##e
-        .##.
-        .##.
+        ........
+        ..pppp..
+        .pp..pp.
+        pp....pp
+        p......p
+        p......p
+        pp....pp
+        .pp..pp.
+        ..pppp..
+        ........
         """, """
-        ....
-        ....
-        *..*
-        ....
-        """])
+        ........
+        ..pppp..
+        .pppppp.
+        pppppppp
+        pppppppp
+        pppppppp
+        pppppppp
+        .pppppp.
+        ..pppp..
+        ........
+        """, """
+        ........
+        ..pppp..
+        .pp..pp.
+        pp....pp
+        p......p
+        p......p
+        pp....pp
+        .pp..pp.
+        ..pppp..
+        ........
+        """], resolution=CHECKER_RESOLUTION)
 
 
 def build_straight(bm):
+    """One piece of the body: a round disc with a raised, hollow rim."""
     voxels(bm, ["""
-        .##.
-        .##.
-        .##.
-        .##.
+        ........
+        ..pppp..
+        .pppppp.
+        pppppppp
+        pppppppp
+        pppppppp
+        pppppppp
+        .pppppp.
+        ..pppp..
+        ........
         """, """
-        ....
-        .*..
-        ....
-        .*..
-        """])
-
-
-def build_turn(bm):
-    voxels(bm, ["""
-        ....
-        .###
-        .###
-        .##.
-        """])
+        ........
+        ..pppp..
+        .pp..pp.
+        pp....pp
+        p......p
+        p......p
+        pp....pp
+        .pp..pp.
+        ..pppp..
+        ........
+        """], resolution=CHECKER_RESOLUTION)
 
 
 def build_tail(bm):
+    """One low piece, so the line tapers off at the tail."""
     voxels(bm, ["""
-        .##.
-        .##.
-        ..#.
-        ..o.
-        """])
+        ........
+        ..pppp..
+        .pppppp.
+        pppppppp
+        pppppppp
+        pppppppp
+        pppppppp
+        .pppppp.
+        ..pppp..
+        ........
+        """], resolution=CHECKER_RESOLUTION)
 
 
 def build_floor(bm):
-    voxels(bm, ["""
-        ssst
-        stss
-        ssss
-        tsss
-        """], below_ground=1)
+    square(bm, "c")
 
 
 def build_wall(bm):
@@ -195,7 +244,7 @@ def build_wall(bm):
 PIECES = {  # the dragon kit; the game finds each mesh by these names
     "head": build_head,
     "straight": build_straight,
-    "turn": build_turn,
+    "turn": build_straight,  # round, so a turn is the same piece as a straight
     "tail": build_tail,
 }
 TILES = {  # one entry per kind in core/board.gd's TILES; a new kind is one builder and one line
