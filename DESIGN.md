@@ -8,6 +8,9 @@ to learn where your project is headed. Replace each _italic prompt_.
 _One or two sentences: what is this creature, what does it eat, where does it live,
 and what should playing feel like?_
 
+Our creature is a chain of red checker pieces sliding around a chess board. Its main diet consists of blueberries scattered around the area. It lives on the gameboard
+
+
 ## Menu choices
 
 Two items from two different groups (see the D4 guide's "The menu" tab).
@@ -29,7 +32,11 @@ already here from the starter; keep them accurate as you change things.
 | tick | one step of the rules; the dragon moves one cell | `Session.tick()`, `Dragon.tick()` |
 | tile kind | what a cell is made of, such as `floor` or `wall` | `Board.TILES`, `TILES` in `tools/build_art.py` |
 | piece | one model in the kit: head, straight, turn, tail | `Kit.Piece`, `PIECES` in `tools/build_art.py` |
-| _word_ | _meaning_ | _where_ |
+| checker | what the game pieces look like, based on real life checker pieces| `build_head`, `build_straight`, `build_tail` in `tools/build_art.py` |
+| voxel | one small cube in the layer art a piece is built from | `voxels()` in `tools/build_art.py` |
+| resolution | how many voxels span one cell edge. | `VOXELS`, `CHECKER_RESOLUTION`, the `resolution` argument of `voxels()` |
+| square | one floor cell, drawn as a single flat quad with no thickness | `square()` in `tools/build_art.py` |
+| checkered | the floor tint that alternates white and black, cell by cell | `WHITE_SQUARE`, `BLACK_SQUARE`, `checkered` in `app/stage.gd` |
 
 ## Where things live
 
