@@ -26,6 +26,7 @@ func turn(direction: Vector2i) -> void:
 		return
 	_turns.append(direction)
 
+
 func next_cell() -> Vector2i:
 	var direction: Vector2i = heading if _turns.is_empty() else _turns.front()
 	return _wrapped(body[0] + direction)
@@ -33,6 +34,7 @@ func next_cell() -> Vector2i:
 
 ## Advance one cell, taking the next queued turn first. Wrapping around the grid is a
 ## placeholder: once Session ends the run at solid tiles, the dragon never reaches an edge.
+
 
 func tick(grow := false) -> void:
 	if not _turns.is_empty():

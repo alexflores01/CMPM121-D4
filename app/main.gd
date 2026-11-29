@@ -92,6 +92,7 @@ func _draw_dragon() -> void:
 		segment.position = _center(cell)
 		segment.rotation.y = placed[i][1] * PI / 2
 
+
 ## Food
 func _draw_food() -> void:
 	food_piece.position = _center(session.checker_food) + Vector3(0, 0.2, 0)
