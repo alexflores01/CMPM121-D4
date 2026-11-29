@@ -17,6 +17,9 @@ var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (
 var segments: Array[MeshInstance3D] = []
 var food_piece := MeshInstance3D.new()
 var score_label := Label.new()
+var end_backdrop := ColorRect.new()  # dims the board so the end text reads
+var end_label := Label.new()
+var best := 0  # highest score this session
 var camera := Camera3D.new()
 var _clock := 0.0
 
@@ -32,19 +35,26 @@ func _ready() -> void:
 
 
 ## Input arrives as events, so even a tap shorter than one frame is never missed.
+## After a crash, game listens for enter or space. Arrow key inputs are ignored
 func _unhandled_input(event: InputEvent) -> void:
+	if session.over:
+		if event.is_action_pressed("ui_accept"):
+			_restart()
+		return
 	for action in DIRECTIONS:
 		if event.is_action_pressed(action):
-			session.dragon.turn(DIRECTIONS[action])
+			session.turn(DIRECTIONS[action])
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	while _clock >= TICK_SECONDS:
+	while _clock >= TICK_SECONDS and not session.over:
 		_clock -= TICK_SECONDS
 		session.tick()
 		_draw_dragon()
 		_draw_food()
+	if session.over:
+		_finish()
 	food_piece.rotate_y(1.5 * delta)
 	_follow(delta)
 
@@ -66,6 +76,47 @@ func _build_hud() -> void:
 	score_label.add_theme_constant_override("shadow_offset_x", 2)
 	score_label.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(score_label)
+	end_backdrop.color = Color(0, 0, 0, 0.6)
+	end_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	end_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	end_backdrop.visible = false
+	layer.add_child(end_backdrop)
+	end_label.visible = false
+	end_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	end_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	end_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	end_label.add_theme_font_size_override("font_size", 44)
+	end_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	end_label.add_theme_constant_override("shadow_offset_x", 3)
+	end_label.add_theme_constant_override("shadow_offset_y", 3)
+	layer.add_child(end_label)
+
+
+## The run ended: remember the best score and put up the end screen.
+func _finish() -> void:
+	if end_label.visible:
+		return
+	best = maxi(best, session.score)
+	end_label.text = (
+		"The checkers have fallen.\n\nEaten: %d    Best: %d\n\nSpace or Enter to try again"
+		% [session.score, best]
+	)
+	end_label.visible = true
+	end_backdrop.visible = true
+	score_label.visible = false
+
+
+## Space or Enter after a crash. Leads to a fresh run.
+func _restart() -> void:
+	session.restart()
+	end_label.visible = false
+	end_backdrop.visible = false
+	score_label.visible = true
+	_clock = 0.0
+	_draw_dragon()
+	_draw_food()
+	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+	camera.look_at(camera.position - CAMERA_OFFSET)
 
 
 ## Ease toward the head each frame, so the camera glides while the dragon steps.

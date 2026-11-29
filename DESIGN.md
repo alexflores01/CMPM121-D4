@@ -37,6 +37,12 @@ already here from the starter; keep them accurate as you change things.
 | resolution | how many voxels span one cell edge. | `VOXELS`, `CHECKER_RESOLUTION`, the `resolution` argument of `voxels()` |
 | square | one floor cell, drawn as a single flat quad with no thickness | `square()` in `tools/build_art.py` |
 | checkered | the floor tint that alternates white and black, cell by cell | `WHITE_SQUARE`, `BLACK_SQUARE`, `checkered` in `app/stage.gd` |
+| food | what the dragon eats: it's a blueberry | `Session.checker_food`, `Session.FOOD_REACH`, `build_food` in `tools/build_art.py` |
+| score | how many pieces of food the dragon has eaten | `Session.score` |
+| started | run is waiting to start by arrow key input | `Session.started`, `Session.turn()` |
+| over | the run ended because the head hit a wall or the dragon's body | `Session.over`, `Session.tick()` |
+| restart | restarts the game, resetting score to 0 | `Session.restart()` |
+| best | the highest score the player reached, restarts on game window reset | `best` in `app/main.gd` |
 
 ## Where things live
 
