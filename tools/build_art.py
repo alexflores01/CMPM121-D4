@@ -14,8 +14,8 @@ but a builder can make any geometry: swap one out and the game picks it up by na
 
 Conventions the game relies on (Blender coordinates, Z up):
   - A cell spans x and y from -0.5 to 0.5. +Y is the direction of travel.
-  - Openings in Kit.OPENINGS in core/kit.gd are logical joins. The pieces are round
-    checkers, so every side of a cell is a valid join.
+  - Openings in Kit.OPENINGS in core/kit.gd match the links drawn on each piece.
+    Neighboring links meet at the shared cell edge.
   - Floors lie with their top at z = 0; everything else stands on z = 0.
 
 Editing by hand in Blender instead:
@@ -140,92 +140,119 @@ CHECKER_RESOLUTION = 10  # finer than the walls, so a checker reads as a round d
 def build_head(bm):
     """A king: two checkers stacked, so the front of the line reads as its head."""
     voxels(bm, ["""
-        ........
-        ..pppp..
-        .pppppp.
-        pppppppp
-        pppppppp
-        pppppppp
-        pppppppp
-        .pppppp.
-        ..pppp..
-        ........
+        ..........
+        ...pppp...
+        ..pppppp..
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        ..pppppp..
+        ...pppp...
+        ....oo....
         """, """
-        ........
-        ..pppp..
-        .pp..pp.
-        pp....pp
-        p......p
-        p......p
-        pp....pp
-        .pp..pp.
-        ..pppp..
-        ........
+        ..........
+        ...pppp...
+        ..pp..pp..
+        .pp....pp.
+        .p......p.
+        .p......p.
+        .pp....pp.
+        ..pp..pp..
+        ...pppp...
+        ..........
         """, """
-        ........
-        ..pppp..
-        .pppppp.
-        pppppppp
-        pppppppp
-        pppppppp
-        pppppppp
-        .pppppp.
-        ..pppp..
-        ........
+        ..........
+        ...pppp...
+        ..pppppp..
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        ..pppppp..
+        ...pppp...
+        ..........
         """, """
-        ........
-        ..pppp..
-        .pp..pp.
-        pp....pp
-        p......p
-        p......p
-        pp....pp
-        .pp..pp.
-        ..pppp..
-        ........
+        ..........
+        ...pppp...
+        ..pp..pp..
+        .pp....pp.
+        .p......p.
+        .p......p.
+        .pp....pp.
+        ..pp..pp..
+        ...pppp...
+        ..........
         """], resolution=CHECKER_RESOLUTION)
 
 
 def build_straight(bm):
     """One piece of the body: a round disc with a raised, hollow rim."""
     voxels(bm, ["""
-        ........
-        ..pppp..
-        .pppppp.
-        pppppppp
-        pppppppp
-        pppppppp
-        pppppppp
-        .pppppp.
-        ..pppp..
-        ........
+        ....oo....
+        ...pppp...
+        ..pppppp..
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        ..pppppp..
+        ...pppp...
+        ....oo....
         """, """
-        ........
-        ..pppp..
-        .pp..pp.
-        pp....pp
-        p......p
-        p......p
-        pp....pp
-        .pp..pp.
-        ..pppp..
-        ........
+        ..........
+        ...pppp...
+        ..pp..pp..
+        .pp....pp.
+        .p......p.
+        .p......p.
+        .pp....pp.
+        ..pp..pp..
+        ...pppp...
+        ..........
+        """], resolution=CHECKER_RESOLUTION)
+
+
+def build_turn(bm):
+    """A body checker with links at the back and right for a corner."""
+    voxels(bm, ["""
+        ..........
+        ...pppp...
+        ..pppppp..
+        .pppppppp.
+        .ppppppppo
+        .ppppppppo
+        .pppppppp.
+        ..pppppp..
+        ...pppp...
+        ....oo....
+        """, """
+        ..........
+        ...pppp...
+        ..pp..pp..
+        .pp....pp.
+        .p......p.
+        .p......p.
+        .pp....pp.
+        ..pp..pp..
+        ...pppp...
+        ..........
         """], resolution=CHECKER_RESOLUTION)
 
 
 def build_tail(bm):
     """One low piece, so the line tapers off at the tail."""
     voxels(bm, ["""
-        ........
-        ..pppp..
-        .pppppp.
-        pppppppp
-        pppppppp
-        pppppppp
-        pppppppp
-        .pppppp.
-        ..pppp..
-        ........
+        ....oo....
+        ...pppp...
+        ..pppppp..
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        .pppppppp.
+        ..pppppp..
+        ...pppp...
+        ..........
         """], resolution=CHECKER_RESOLUTION)
 
 
@@ -306,7 +333,7 @@ def build_food(bm):
 PIECES = {  # the dragon kit; the game finds each mesh by these names
     "head": build_head,
     "straight": build_straight,
-    "turn": build_straight,  # round, so a turn is the same piece as a straight
+    "turn": build_turn,  # links at the back and right
     "tail": build_tail,
 }
 TILES = {  # one entry per kind in core/board.gd's TILES; a new kind is one builder and one line
