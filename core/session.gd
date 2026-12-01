@@ -4,6 +4,10 @@
 class_name Session
 extends RefCounted
 
+signal turned
+signal ate
+signal crashed
+
 const SEED := 123  # fixed, so every run and every test places food the same way
 const FOOD_REACH := 6  # distance in cells from the head new food may appear, so it stays in view
 
@@ -30,6 +34,7 @@ func turn(direction: Vector2i) -> void:
 		return
 	started = true
 	dragon.turn(direction)
+	turned.emit()
 
 
 ## One step of the rules. Nothing happens before the first arrow or after a crash.
@@ -44,10 +49,12 @@ func tick() -> void:
 		occupied.pop_back()
 	if board.is_solid(next) or next in occupied:
 		over = true
+		crashed.emit()
 		return
 	dragon.tick(eats)
 	if eats:
 		score += 1
+		ate.emit()
 		_place_food()
 
 

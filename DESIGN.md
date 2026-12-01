@@ -5,11 +5,7 @@ to learn where your project is headed. Replace each _italic prompt_.
 
 ## Target
 
-_One or two sentences: what is this creature, what does it eat, where does it live,
-and what should playing feel like?_
-
-Our creature is a chain of red checker pieces sliding around a chess board. Its main diet consists of blueberries scattered around the area. It lives on the gameboard
-
+Our creature is a chain of red checker pieces sliding across a 32 x 32 grid gameboard where it eats scattered blueberries. Playing should feel brisk, tactile, and tense as you steer and grow the chain without crashing or biting your own body.
 
 ## Menu choices
 
@@ -17,8 +13,8 @@ Two items from two different groups (see the D4 guide's "The menu" tab).
 
 | Item | Group | Done when (in your words) |
 | --- | --- | --- |
-| _item_ | _group_ | _what you will be able to show_ |
-| _item_ | _group_ | _what you will be able to show_ |
+| Levels in text files | Language | Three checker board maps live as text in levels/, one character per cell, with a legend mapping characters to tile kinds, and adding a fourth needs no code. A parser test loads every level, and a test checks that each level's start cell and the cell ahead of it are open floor. |
+| Sound as code | Content | `tools/build_sfx.py` synthesizes a checker rattle for red checker snake on each turn, a chime for item/food collection and a checkers-falling SFX on crash. `Session` emits signals (`turned`, `ate`, `crashed`), and `app/` (such as `main.gd`) listens to play each sound so `core/` stays decoupled from audio, a run ends on crashing into a wall/obstacle or biting its own body. |
 
 ## Words we use
 
