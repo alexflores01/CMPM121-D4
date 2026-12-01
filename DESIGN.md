@@ -28,7 +28,7 @@ already here from the starter; keep them accurate as you change things.
 | tick | one step of the rules; the dragon moves one cell | `Session.tick()`, `Dragon.tick()` |
 | tile kind | what a cell is made of, such as `floor` or `wall` | `Board.TILES`, `TILES` in `tools/build_art.py` |
 | piece | one model in the kit: head, straight, turn, tail | `Kit.Piece`, `PIECES` in `tools/build_art.py` |
-| checker | what the game pieces look like, based on real life checker pieces| `build_head`, `build_straight`, `build_tail` in `tools/build_art.py` |
+| checker | what the game pieces look like, based on real life checker pieces | `build_head`, `build_straight`, `build_tail` in `tools/build_art.py` |
 | voxel | one small cube in the layer art a piece is built from | `voxels()` in `tools/build_art.py` |
 | resolution | how many voxels span one cell edge. | `VOXELS`, `CHECKER_RESOLUTION`, the `resolution` argument of `voxels()` |
 | square | one floor cell, drawn as a single flat quad with no thickness | `square()` in `tools/build_art.py` |
@@ -39,6 +39,9 @@ already here from the starter; keep them accurate as you change things.
 | over | the run ended because the head hit a wall or the dragon's body | `Session.over`, `Session.tick()` |
 | restart | restarts the game, resetting score to 0 | `Session.restart()` |
 | best | the highest score the player reached, restarts on game window reset | `best` in `app/main.gd` |
+| signal | an event emitted by `Session` (`turned`, `ate`, `crashed`) when a game rule milestone happens | `turned`, `ate`, `crash` in `core/session.gd` |
+| tap | one short chip sound use on a turn or chained for a crash | `tap()` in `tools/build_sfx.py` |
+| sfx | folder holding the generated `.wav` sound effect files | `sfx/` |
 
 ## Where things live
 
@@ -54,6 +57,14 @@ _The steps a teammate would follow, naming your actual files._
 _Each pattern you used on purpose, where it is, and what it made easier (or harder).
 Where a SOLID principle explains why it helped (for example, open/closed: a new tile
 kind or powerup is added, not edited in), say which one._
+
+## Sound as code
+
+* **What it does:** Generates three sound effects (`turn`, `eat`, and `crashed`) by script rather than by hand so audio stays repeatable and easy to tune.
+* **Where it lives:** `tools/build_sfx.py`, then run `deno task impor`.
+* **How to add a sound:** Add and emit a signal in `core/session.gd`, add a `save()` line in `tools/build_sfx.py`, and connect the signal to an `AudioStreamPlayer` in `app/main.gd`.
+* **Pattern:** Uses the observer pattern-`Session` announces gameplay events without knowing anything about audio, applying dependency inversion so `core/` never depends on `app/`.
+
 
 ## One idea we carried over
 

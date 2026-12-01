@@ -21,6 +21,9 @@ var end_backdrop := ColorRect.new()  # dims the board so the end text reads
 var end_label := Label.new()
 var best := 0  # highest score this session
 var camera := Camera3D.new()
+var turn_sound := AudioStreamPlayer.new()
+var eat_sound := AudioStreamPlayer.new()
+var crash_sound := AudioStreamPlayer.new()
 var _clock := 0.0
 
 
@@ -30,6 +33,7 @@ func _ready() -> void:
 	add_child(food_piece)
 	_build_stage()
 	_build_hud()
+	_build_sounds()
 	_draw_dragon()
 	_draw_food()
 
@@ -64,6 +68,20 @@ func _build_stage() -> void:
 	add_child(Stage.new(session.board.tiles, meshes))
 	add_child(camera)
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+
+
+func _build_sounds() -> void:
+	turn_sound.stream = load("res://sfx/turn.wav")
+	eat_sound.stream = load("res://sfx/eat.wav")
+	crash_sound.stream = load("res://sfx/crash.wav")
+
+	add_child(turn_sound)
+	add_child(eat_sound)
+	add_child(crash_sound)
+
+	session.turned.connect(turn_sound.play)
+	session.ate.connect(eat_sound.play)
+	session.crashed.connect(crash_sound.play)
 
 
 ## Score text at top
