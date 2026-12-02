@@ -1,4 +1,51 @@
-# D4 dev starter (proof of concept)
+# Checker Snake
+
+A chain of red checkers slides across a 3D checkerboard, eating blueberries and growing one piece per bite. Hit a wall, a black checker, or your own body and the checkers fall.
+
+**Play it:**[https://alexflores01.github.io/CMPM121-D4/]
+
+## Target
+
+A brisk, tactile, tense snake game: steer a growing chain of checkers without crashing or biting yourself. Built in Godot 4.7 with models from Blender 5.2, both driven from text.
+
+## How to play
+
+* **Arrow keys** steer. The chain waits for your first arrow, so nothing moves while the page loads.
+* Eat the **blueberries** to grow and score.
+* **Walls**, **black checkers**, and your **own body** end the run.
+* After a crash, press **Space** or **Enter** to play again on the next level.
+
+## How to run it
+
+You need Deno and uv. In this folder:
+
+| You want to | Run |
+| --- | --- |
+| Get Godot (once) | `deno task setup` |
+| Build the 3D models | `deno task art` (`deno task art:lts` on an Intel Mac) |
+| Build the sound effects | `uv run tools/build_sfx.py` |
+| Play in a window | `deno task dev` |
+| See every model in the game's lighting | `deno task kit` |
+| Run the tests | `deno task test` |
+| Check everything before committing | `deno task ci` |
+| Build and serve the web version | `deno task build`, then `deno task preview` |
+
+Every push to `main` runs `deno task ci` on GitHub and deploys `dist/` to GitHub Pages.
+
+## How to add a tile kind
+
+1. Add a row to `Board.TILES` in `core/board.gd` (is it solid?).
+2. Give it a character in `Level.LEGEND` in `core/level.gd`.
+3. Add a builder with the same name to `TILES` in `tools/build_art.py`, then run `deno task art`.
+4. Use the character in a file in `levels/`, and run `deno task test`.
+
+`DESIGN.md` walks through these steps with our black checker obstacle as the example.
+
+## More
+
+`DESIGN.md` has the words we use, where things live, the patterns we used, and our sources.
+
+## D4 dev starter (proof of concept)
 
 A voxel dragon on a grid, snake rules: Godot and Blender, driven from text, with the same task
 habits as D3. The dragon moves and turns; food, growth, and collisions are yours to add,

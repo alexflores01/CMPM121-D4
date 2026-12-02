@@ -26,7 +26,8 @@ already here from the starter; keep them accurate as you change things.
 | cell | one square of the grid | `Vector2i` |
 | session | one run at the game, from the first tick until it ends; owns the board and the dragon | `Session` in `core/session.gd` |
 | tick | one step of the rules; the dragon moves one cell | `Session.tick()`, `Dragon.tick()` |
-| tile kind | what a cell is made of, such as `floor` or `wall` | `Board.TILES`, `TILES` in `tools/build_art.py` |
+| tile kind | what a cell is made of, such as `floor`, `wall` or `obstacle` | `Board.TILES`, `TILES` in `tools/build_art.py` |
+| obstacle | a black checker lying on the board, solid, so hitting it ends the run | `Board.TILES`, `TILES` in `tools/build_art.py` |
 | piece | one model in the kit: head, straight, turn, tail | `Kit.Piece`, `PIECES` in `tools/build_art.py` |
 | checker | what the game pieces look like, based on real life checker pieces | `build_head`, `build_straight`, `build_tail` in `tools/build_art.py` |
 | voxel | one small cube in the layer art a piece is built from | `voxels()` in `tools/build_art.py` |
@@ -36,7 +37,7 @@ already here from the starter; keep them accurate as you change things.
 | food | what the dragon eats: it's a blueberry | `Session.checker_food`, `Session.FOOD_REACH`, `build_food` in `tools/build_art.py` |
 | score | how many pieces of food the dragon has eaten | `Session.score` |
 | started | run is waiting to start by arrow key input | `Session.started`, `Session.turn()` |
-| over | the run ended because the head hit a wall or the dragon's body | `Session.over`, `Session.tick()` |
+| over | the run ended because the head hit a wall or an obstacle or the checkered-snake's body | `Session.over`, `Session.tick()` |
 | restart | restarts the game, resetting score to 0 | `Session.restart()` |
 | best | the highest score the player reached, restarts on game window reset | `best` in `app/main.gd` |
 | signal | an event emitted by `Session` (`turned`, `ate`, `crashed`) when a game rule milestone happens | `turned`, `ate`, `crashed` in `core/session.gd` |
@@ -48,12 +49,33 @@ already here from the starter; keep them accurate as you change things.
 
 ## Where things live
 
-_Where do the rules live, where does drawing happen, and how does an event get from
-one to the other in your project?_
+* **Rules live in `core/**`, as plain `RefCounted` scripts with no nodes, so test run them headless:
+  * `session.gd`: one run, food, score, crashing, and which level is loaded
+  * `dragon.gd` : movement and the turn queue
+  * `board.gd`: which tile kind is in each cell and what each kind means (`Board.TILES`)
+  * `level.gd`: turns a text file into a `Board`
+  * `kit.gd`: which piece goes in each body cell, and how far to rotate it
+* **Drawing lives in `app/`:**
+  * `main.gd`: the engine adapter, keeps the clock, passes keys in, draws the checkerd-snake and food, plays sounds
+  * `stage.gd`: sky, sun, and one `MultiMesh` per tile kind
+* **Content is made by scripts in `tools/`:** `build_art.py` writes `art/dragon_kit.glb`, and `bui;d_sfx.py` writes `sfx/*.wav`. Levels are plain text in `levels/`.
+* **How an event gets from rules to the screen:**
+  1. An arrow key reaches `main.gd`'s `_unhandle_input()`, which calls `Session.turn()`.
+  2. Every `TICK_SECONDS`, `main.gd`'s `_process()` calls `Session.tick()`, then redraws from the state the session holds (`dragon.body`, `checker_food`, `score,`, `over`).
+  3. When a rule fires, `Session` emits `turned`, `ate`, or `crashed`. `main.gd` connected each one to an `AudioStreamPlayer` in `_build_sounds()`, so the sound plays without `core/` knowing audio exits.
+* **`deno task boundary`** fails if a `core/` script reaches for nodes, input, or the screen, which keeps this split honest.
 
 ## Adding a tile kind
 
-_The steps a teammate would follow, naming your actual files._
+Our black checker `obstacle` was added this way, follow the same steps with your own name.
+
+1. **Rule:** add a row to `Board.TILES` in `core/board.gd`, such as `"obstacle"`: {"solid": true}. Rules only ask `is_solid()`, so nothing else in `core/` changes.
+2. **Level character:** add a character to `Level.LEGEND` in `core/level.gd`, such as `"x": "obstacle"`.
+3. **Model:** in `tools/build_art.py`, add a material to `make_materials()` if you need a new color, write a `build_<kind>(bm)` builder, and add it to the `TILES` registry under the same name as in `Board.TILES`. Run `deno task art`.
+4. **Use it:** put the new character in a file in `levels/`.
+5. **Check it:** `deno task kit` shows the new piece by name, and `deno task test` checks every level still loads and starts clear.
+
+`app/stage.gd` needs no change: it draws each kind with the mesh of the same name, and draws the checkerboard floor under any kind that isn't `floor` or `wall`, so a piece that doesn't fill its cell still sits on the board.
 
 ## Patterns, and what they bought us
 
@@ -61,12 +83,19 @@ _Each pattern you used on purpose, where it is, and what it made easier (or hard
 Where a SOLID principle explains why it helped (for example, open/closed: a new tile
 kind or powerup is added, not edited in), say which one._
 
+| Type Object | `Board.TILES` | Rules ask what a tile kind means (`solid`), never which kind it is, so the obstacle was a new row, not new `if's. **Open/closed.** |
+| Data-driven content |`levels/*.txt`,`Level.LEGEND` | A new level is a new text file; `Level` and `Session` don't change. **Open/closed.** |
+| Observer | `Session` signals, connected in `main.gd` | Sound was added without editing any rule. `core/` depends on nothing in `app/`. **Dependency inversion.** |
+| Command |`Dragon._turns` | Two quick key presses inside one tick both apply, on successive ticks, instead of one being lost. |
+
+The cost: a rule can't put anything on screen directly. It has to change state that `main.gd` reads, or emit a signal that `main.gd` listens for.
+
 ## Sound as code
 
 * **What it does:** Generates three sound effects (`turn`, `eat`, and `crash`) by script rather than by hand so audio stays repeatable and easy to tune.
 * **Where it lives:** `tools/build_sfx.py`, run with `uv run tools/build_sfx.py`.
 * **How to add a sound:** Add and emit a signal in `core/session.gd`, add a `save()` line in `tools/build_sfx.py`, and connect the signal to an `AudioStreamPlayer` in `app/main.gd`.
-* **Pattern:** Uses the observer pattern-`Session` announces gameplay events without knowing anything about audio, applying dependency inversion so `core/` never depends on `app/`.
+* **Pattern:** Uses the observer pattern: `Session` announces gameplay events without knowing anything about audio, applying dependency inversion so `core/` never depends on `app/`.
 
 ## Levels in text files
 
@@ -75,9 +104,9 @@ kind or powerup is added, not edited in), say which one._
   * the level files: `levels/`
   * the parseer and legend: `core/level.gd` (`Level.LEGEND`, `Level.parse()`, `Level.paths()`, `Level.load_level()`)
   * where Session switches boards: `core/session.gd` (`Session.level_index`, `Session.use_level()`)
-  * where the game advances levels and redraws walls: `app/main.gd` (`_ready()`, `_restart()`, `_build_board()`, `_build_stage()`)
+  * where the game advances levels and redraws walls: `app/main.gd` (`_ready()`, `_restart()`, `_build_board()`)
   * the tests: `tests/level_test.gd`
-* **Legend:** `#` is `"wall"`, and `.` is `"floor"`.
+* **Legend:** `#` is `"wall"`, and `.` is `"floor"`, and `x` is `"obstacle"`.
 * **How to add a level:** Create a new `.txt` file in `levels/`: a rectangle of `#` and `.` characters, with the checker-snake's starting cells (the middle of the board, facing right) and the cell ahead of them open floor. No code changes needed, `deno task test` checks it.
 * **Pattern:** Uses a small text grid data language where each character stands for a tile kind, adding levels requires no edits to `Level` or `Session`, following the open/closed principle.
 
@@ -87,10 +116,14 @@ _Pick one idea you used earlier this quarter in TypeScript (for example a Comman
 a core kept apart from the framework, data-driven content, or a boundary gate) and
 describe its transfer at three levels:_
 
-- _**The problem:** what goes wrong without it, in any engine or language._
-- _**The practice:** what we do about it, the same here as in our TypeScript Demos._
-- _**The mechanism:** how Godot, GDScript, or Blender does it, and what changed from
-  TypeScript (what got easier, what got harder, what we had to give up)._
+**A core kept apart from the framework, guarded by a boundary gate**.
+
+* **The problem:** when game rules live inside the code that draws and reads input, you can only test a ruleby running the whole game and playing until it happens. Rendering changes break rules, and rule changes break rendering.
+* **The practice:** keep every rule in a plain core that knows nothing about the screen or input. A thin adapter feeds it input, reads its state to draw, and listens for its events. A check fails the build if the core starts reaching for the framework. This is the split we used in our TypeScript demos.
+* **The mechanism:** in Godot, `core/` scripts extend `RedCounted` instead of `Node`, so they run with no scene tree. `tests/run_test.gd` runs them through `godot --headless`. Events cross the boundary as GDScript `signal`s, which `app/main.gd` connects to. `scripts/check-boundary.ts` is the gate.
+  * **What got easier:** signals are built into the language, so we didn't need to write an event emitter.
+  * **What got harder:** Godot exits 0 even when a script fails to parse, so `scripts/godot.ts` has to watch the output to fail CI.
+  * **What we gave up:** GDScript's `class_name` makes every class global with no import lines, so the gate can't trace imports the way it did in TypeScript. It scans the text for engine words instead, which is simpler but less complete.
 
 ## Sources we relied on
 
@@ -100,3 +133,4 @@ versions we run (Godot 4.7, Blender 5.2). Add a row when a decision depends on o
 | Claim | Source (link) | How we checked it |
 | --- | --- | --- |
 | Blender exports emission strength | [Blender glTF manual: Emissive](https://docs.blender.org/manual/en/5.2/addons/import_export/scene_gltf2.html#emissive) | The exported GLB contains Ember's emission strength of 3. |
+| Non-resource files such as `.txt` levels are left out of exports unless listed in the include filter | [Godot docs: Expoting project, Resource options](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html#resource-options) | `export_presets.cfg` sets `include_filter="levels/*.txt"`, and the deployed web build loads all three levels. |
