@@ -125,7 +125,7 @@ func _finish() -> void:
 		return
 	best = maxi(best, session.score)
 	end_label.text = (
-		"Red checkers lose.\n\nEaten: %d    Best: %d\n\nSpace or Enter to try again"
+			"Red checkers lose.\n\nEaten: %d    Best: %d\n\nSpace or Enter to try again"
 		% [session.score, best]
 	)
 	end_label.visible = true

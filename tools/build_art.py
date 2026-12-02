@@ -95,7 +95,7 @@ def make_materials():
         "c": pbr_material("Marble", "#f5f2ec", roughness=0.6),
         "p": pbr_material("Checkers", "#b01818", roughness=0.45),
         "b": pbr_material("Blue", "#2f6bff", roughness=0.3),
-        "k": pbr_material("Black Checker", "#3a3a3a", roughness=0.25)
+        "k": pbr_material("Black Checker", "#675B5B", roughness=0.25)
     })
 
 
