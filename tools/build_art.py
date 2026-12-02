@@ -95,6 +95,7 @@ def make_materials():
         "c": pbr_material("Marble", "#f5f2ec", roughness=0.6),
         "p": pbr_material("Checkers", "#b01818", roughness=0.45),
         "b": pbr_material("Blue", "#2f6bff", roughness=0.3),
+        "k": pbr_material("Black Checker", "#3a3a3a", roughness=0.25)
     })
 
 
@@ -330,6 +331,33 @@ def build_food(bm):
         """], resolution=CHECKER_RESOLUTION)
 
 
+def build_obstacle(bm):
+    """A black checker lying in the way: solid, with no links."""
+    voxels(bm, ["""
+        ..........
+        ...kkkk...
+        ..kkkkkk..
+        .kkkkkkkk.
+        .kkkkkkkk.
+        .kkkkkkkk.
+        .kkkkkkkk.
+        ..kkkkkk..
+        ...kkkk...
+        ..........
+        """, """
+        ..........
+        ...kkkk...
+        ..kk..kk..
+        .kk....kk.
+        .kk....kk.
+        .kk....kk.
+        .kk....kk.
+        ..kk..kk..
+        ...kkkk...
+        ..........
+        """], resolution=CHECKER_RESOLUTION)
+
+
 PIECES = {  # the dragon kit; the game finds each mesh by these names
     "head": build_head,
     "straight": build_straight,
@@ -339,6 +367,7 @@ PIECES = {  # the dragon kit; the game finds each mesh by these names
 TILES = {  # one entry per kind in core/board.gd's TILES; a new kind is one builder and one line
     "floor": build_floor,
     "wall": build_wall,
+    "obstacle": build_obstacle,
 }
 ITEMS = {  # things on the board the dragon eats; not part of the dragon or the ground
     "food": build_food,

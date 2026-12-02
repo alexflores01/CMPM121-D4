@@ -47,6 +47,8 @@ func _init(tiles: Dictionary, meshes: Dictionary) -> void:
 	var cells_of := {}  # kind -> the cells that hold it
 	for cell in tiles:
 		cells_of.get_or_add(tiles[cell], []).append(cell)
+		if tiles[cell] not in ["floor", "wall"]:
+			cells_of.get_or_add("floor", []).append(cell) # pieces that sit on the board keep the checkerboard under them
 	for kind in cells_of:
 		if kind in meshes:
 			add_child(_scatter(meshes[kind], cells_of[kind], kind == "floor"))

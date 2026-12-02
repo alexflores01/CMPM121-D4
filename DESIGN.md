@@ -13,7 +13,7 @@ Two items from two different groups (see the D4 guide's "The menu" tab).
 
 | Item | Group | Done when (in your words) |
 | --- | --- | --- |
-| Levels in text files | Language | Three checker board maps live as text in levels/, one character per cell, with a legend mapping characters to tile kinds, and adding a fourth needs no code. A parser test loads every level, and a test checks that each level's start cell and the cell ahead of it are open floor. |
+| Levels in text files | Language | Three checker board maps live as text in levels/, one character per cell, with a legend mapping characters to tile kinds, and adding a fourth needs no code. A parser test loads every level, and a test checks that each level's starting checkered-snake and the cell ahead of it are open floor. |
 | Sound as code | Content | `tools/build_sfx.py` synthesizes a checker rattle for red checker snake on each turn, a chime for item/food collection and a checkers-falling SFX on crash. `Session` emits signals (`turned`, `ate`, `crashed`), and `app/` (such as `main.gd`) listens to play each sound so `core/` stays decoupled from audio, a run ends on crashing into a wall/obstacle or biting its own body. |
 
 ## Words we use
@@ -39,9 +39,12 @@ already here from the starter; keep them accurate as you change things.
 | over | the run ended because the head hit a wall or the dragon's body | `Session.over`, `Session.tick()` |
 | restart | restarts the game, resetting score to 0 | `Session.restart()` |
 | best | the highest score the player reached, restarts on game window reset | `best` in `app/main.gd` |
-| signal | an event emitted by `Session` (`turned`, `ate`, `crashed`) when a game rule milestone happens | `turned`, `ate`, `crash` in `core/session.gd` |
-| tap | one short chip sound use on a turn or chained for a crash | `tap()` in `tools/build_sfx.py` |
+| signal | an event emitted by `Session` (`turned`, `ate`, `crashed`) when a game rule milestone happens | `turned`, `ate`, `crashed` in `core/session.gd` |
+| tap | one short chip sound used on a turn or chained for a crash | `tap()` in `tools/build_sfx.py` |
 | sfx | folder holding the generated `.wav` sound effect files | `sfx/` |
+| level | a board described as text | `Level` in `core/level.gd` |
+| legend | mapping from single characters in a level file to tile kinds | `Level.LEGEND` |
+| level index | index of the currently active level file in `Level.paths()` | `Session.level_index` |
 
 ## Where things live
 
@@ -60,11 +63,23 @@ kind or powerup is added, not edited in), say which one._
 
 ## Sound as code
 
-* **What it does:** Generates three sound effects (`turn`, `eat`, and `crashed`) by script rather than by hand so audio stays repeatable and easy to tune.
-* **Where it lives:** `tools/build_sfx.py`, then run `deno task impor`.
+* **What it does:** Generates three sound effects (`turn`, `eat`, and `crash`) by script rather than by hand so audio stays repeatable and easy to tune.
+* **Where it lives:** `tools/build_sfx.py`, run with `uv run tools/build_sfx.py`.
 * **How to add a sound:** Add and emit a signal in `core/session.gd`, add a `save()` line in `tools/build_sfx.py`, and connect the signal to an `AudioStreamPlayer` in `app/main.gd`.
 * **Pattern:** Uses the observer pattern-`Session` announces gameplay events without knowing anything about audio, applying dependency inversion so `core/` never depends on `app/`.
 
+## Levels in text files
+
+* **What it does:** Stores three checker board maps as text files with different wall/obstacle layouts, and cycles to the next level (wrapping back to the first) each time the player restarts after a run ends.
+* **Where it lives:**
+  * the level files: `levels/`
+  * the parseer and legend: `core/level.gd` (`Level.LEGEND`, `Level.parse()`, `Level.paths()`, `Level.load_level()`)
+  * where Session switches boards: `core/session.gd` (`Session.level_index`, `Session.use_level()`)
+  * where the game advances levels and redraws walls: `app/main.gd` (`_ready()`, `_restart()`, `_build_board()`, `_build_stage()`)
+  * the tests: `tests/level_test.gd`
+* **Legend:** `#` is `"wall"`, and `.` is `"floor"`.
+* **How to add a level:** Create a new `.txt` file in `levels/`: a rectangle of `#` and `.` characters, with the checker-snake's starting cells (the middle of the board, facing right) and the cell ahead of them open floor. No code changes needed, `deno task test` checks it.
+* **Pattern:** Uses a small text grid data language where each character stands for a tile kind, adding levels requires no edits to `Level` or `Session`, following the open/closed principle.
 
 ## One idea we carried over
 

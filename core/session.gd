@@ -18,6 +18,7 @@ var score := 0  # pieces of food eaten this run
 var started := false  # the run waits for the first arrow, so a slow load cannot crash it
 var over := false  # the head hit a wall or the body; nothing moves until a restart
 var rng := RandomNumberGenerator.new()
+var level_index := -1  # no level loaded: the plain bordered board, used by tests
 
 
 func _init(grid_size: Vector2i) -> void:
@@ -66,6 +67,17 @@ func restart() -> void:
 	over = false
 	rng.seed = SEED
 	_place_food()
+
+
+func use_level(index: int) -> void:
+	var level_paths := Level.paths()
+	if level_paths.is_empty():
+		return
+	level_index = posmod(index, level_paths.size())
+	var loaded := Level.load_level(level_paths[level_index])
+	if loaded != null:
+		board = loaded
+	restart()
 
 
 ## Put the food on a random free cell: open floor, not under the dragon, and near enough

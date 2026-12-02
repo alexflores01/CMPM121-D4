@@ -24,6 +24,7 @@ var camera := Camera3D.new()
 var turn_sound := AudioStreamPlayer.new()
 var eat_sound := AudioStreamPlayer.new()
 var crash_sound := AudioStreamPlayer.new()
+var stage: Stage
 var _clock := 0.0
 
 
@@ -31,6 +32,7 @@ func _ready() -> void:
 	meshes = Stage.load_kit()
 	food_piece.mesh = meshes["food"]
 	add_child(food_piece)
+	session.use_level(0)
 	_build_stage()
 	_build_hud()
 	_build_sounds()
@@ -65,9 +67,16 @@ func _process(delta: float) -> void:
 
 ## Sky, light, and tiles live in app/stage.gd; the camera follows the head.
 func _build_stage() -> void:
-	add_child(Stage.new(session.board.tiles, meshes))
+	_build_board()
 	add_child(camera)
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+
+
+func _build_board() -> void:
+	if stage != null:
+		stage.queue_free()
+	stage = Stage.new(session.board.tiles, meshes)
+	add_child(stage)
 
 
 func _build_sounds() -> void:
@@ -126,7 +135,8 @@ func _finish() -> void:
 
 ## Space or Enter after a crash. Leads to a fresh run.
 func _restart() -> void:
-	session.restart()
+	session.use_level(session.level_index + 1)
+	_build_board()
 	end_label.visible = false
 	end_backdrop.visible = false
 	score_label.visible = true
