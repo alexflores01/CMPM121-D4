@@ -14,6 +14,7 @@ A brisk, tactile, tense snake game: steer a growing chain of checkers without cr
 * Eat the **blueberries** to grow and score.
 * **Walls**, **black checkers**, and your **own body** end the run.
 * After a crash, press **Space** or **Enter** to play again on the next level.
+* Press **N** before your first move to switch levels.
 
 ## How to run it
 

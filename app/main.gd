@@ -43,6 +43,11 @@ func _ready() -> void:
 ## Input arrives as events, so even a tap shorter than one frame is never missed.
 ## After a crash, game listens for enter or space. Arrow key inputs are ignored
 func _unhandled_input(event: InputEvent) -> void:
+	# N switches to the next level, only while waiting to start or after a crash
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_N:
+		if session.over or not session.started:
+			_restart(1)
+		return
 	if session.over:
 		if event.is_action_pressed("ui_accept"):
 			_restart()
@@ -125,8 +130,11 @@ func _finish() -> void:
 		return
 	best = maxi(best, session.score)
 	end_label.text = (
-		"Red checkers lose.\n\nEaten: %d    Best: %d\n\nSpace or Enter to try again"
-		% [session.score, best]
+		(
+			"Red checkers lose.\n\nLevel: %d    Eaten: %d    Best: %d\n\n"
+			% [session.level_index + 1, session.score, best]
+		)
+		+ "Space or Enter to try again, N for next level"
 	)
 	end_label.visible = true
 	end_backdrop.visible = true
@@ -134,8 +142,8 @@ func _finish() -> void:
 
 
 ## Space or Enter after a crash. Leads to a fresh run.
-func _restart() -> void:
-	session.use_level(session.level_index + 1)
+func _restart(step := 0) -> void:
+	session.use_level(session.level_index + step)
 	_build_board()
 	end_label.visible = false
 	end_backdrop.visible = false
@@ -175,7 +183,9 @@ func _draw_dragon() -> void:
 ## Food
 func _draw_food() -> void:
 	food_piece.position = _center(session.checker_food) + Vector3(0, 0.2, 0)
-	score_label.text = "Eaten: %d" % session.score
+	score_label.text = "Level: %d    Eaten: %d" % [session.level_index + 1, session.score]
+	if not session.started:
+		score_label.text += "   (Press N for next level)"
 
 
 func _center(cell: Vector2i) -> Vector3:

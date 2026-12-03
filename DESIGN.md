@@ -99,12 +99,12 @@ The cost: a rule can't put anything on screen directly. It has to change state t
 
 ## Levels in text files
 
-* **What it does:** Stores three checker board maps as text files with different wall/obstacle layouts, and cycles to the next level (wrapping back to the first) each time the player restarts after a run ends.
+* **What it does:** Stores three checker board maps as text files with different wall/obstacle layouts. After a crash, Space or Enter replays the same level and N moves to the next one (wrapping back to the first), N also switches levels before the first move.
 * **Where it lives:**
   * the level files: `levels/`
-  * the parseer and legend: `core/level.gd` (`Level.LEGEND`, `Level.parse()`, `Level.paths()`, `Level.load_level()`)
+  * the parser and legend: `core/level.gd` (`Level.LEGEND`, `Level.parse()`, `Level.paths()`, `Level.load_level()`)
   * where Session switches boards: `core/session.gd` (`Session.level_index`, `Session.use_level()`)
-  * where the game advances levels and redraws walls: `app/main.gd` (`_ready()`, `_restart()`, `_build_board()`)
+  * where the game switches levels and redraws walls: `app/main.gd` (`_ready()`, `_unhandled_input()`, `_restart()`, `_build_board()`)
   * the tests: `tests/level_test.gd`
 * **Legend:** `#` is `"wall"`, and `.` is `"floor"`, and `x` is `"obstacle"`.
 * **How to add a level:** Create a new `.txt` file in `levels/`: a rectangle of `#` and `.` characters, with the checker-snake's starting cells (the middle of the board, facing right) and the cell ahead of them open floor. No code changes needed, `deno task test` checks it.
